@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Palworld Server Settings Editor</title>
+  <meta name="description" content="Configure your Palworld Dedicated Server settings easily. All 119 options in their original order. Custom presets, live preview, copy and download your PalWorldSettings.ini.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="#" class="logo">
+        <span class="logo-text">Palworld<span>ServerSettings</span></span>
+      </a>
+      <div class="header-actions">
+        <button id="btn-reset" class="btn" title="Reset all settings to default values">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+            <path d="M16 3h5v5"></path>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+            <path d="M8 21H3v-5"></path>
+          </svg>
+          Reset Defaults
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Presets Bar -->
+  <div class="presets-bar">
+    <span class="presets-label">Preset:</span>
+    <button class="preset-btn active" data-preset="default">Default</button>
+    <button class="preset-btn" data-preset="casual">Casual</button>
+    <button class="preset-btn" data-preset="hardcore">Hardcore</button>
+    <button class="preset-btn" data-preset="pvp">PvP</button>
+    <button class="preset-btn" data-preset="custom" style="display: none;">Custom</button>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar">
+    <div class="search-wrapper">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="search-input" class="search-input" placeholder="Search settings by name, tag, or description...">
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="main-container">
+    <!-- Left panel (Editor) -->
+    <section class="editor-panel">
+      <div class="editor-header">
+        <span class="editor-title">PalWorldSettings.ini Configuration</span>
+        <span id="settings-count" class="settings-count">119 settings</span>
+      </div>
+      <div id="settings-list">
+        <!-- Settings items dynamically injected via JS -->
+      </div>
+    </section>
+
+    <!-- Right panel (Sticky Live Preview) -->
+    <section class="preview-panel">
+      <div class="preview-header">
+        <span class="preview-title">PalWorldSettings.ini</span>
+        <div class="preview-actions">
+          <button id="btn-copy" class="btn btn-accent" title="Copy configuration to clipboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy
+          </button>
+          <button id="btn-download" class="btn btn-success" title="Download PalWorldSettings.ini">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download
+          </button>
+        </div>
+      </div>
+      <div class="preview-body">
+        <pre class="preview-code"><code id="preview-content">[/Script/Pal.PalGameWorldSettings]
+OptionSettings=(...)</code></pre>
+      </div>
+      <div class="preview-footer">
+        <div class="preview-footer-text">
+          All settings live inside a single <code>OptionSettings=(...)</code> line, comma-separated. The file must have exactly two lines: the section header followed by the <code>OptionSettings</code> line. String values must be double-quoted. Booleans use <code>True</code>/<code>False</code> (capitalized). Floats use 6 decimal places.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-brand">
+        <img src="assets/nxtlvlply-logo-transparent.png" alt="NXTLVLPLY logo" class="footer-logo">
+        <span>Created by Mad from NXTLVLPLY. Free to use.</span>
+      </div>
+      <a class="footer-link" href="https://www.twitch.tv/mad95hak" target="_blank" rel="noopener noreferrer">Twitch: ttv/mad95hak</a>
+      <span class="footer-disclaimer">Game data is community-sourced and may not reflect the latest Palworld patches. This is an unofficial fan-made tool.</span>
+    </div>
+  </footer>
+
+  <!-- Copy Toast -->
+  <div id="toast" class="toast">Copied to clipboard!</div>
+
+  <script src="script.js"></script>
+</body>
+</html>
