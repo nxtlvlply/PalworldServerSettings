@@ -524,7 +524,7 @@ const SETTINGS = [
     key: 'ServerPlayerMaxNum',
     type: 'int',
     defaultValue: 32,
-    description: 'Maximum number of players allowed on the dedicated server. Hard cap: 32.',
+    description: 'Maximum number of players allowed on the dedicated server.',
     tag: 'Server player max'
   },
   // ── 66 ──
@@ -750,7 +750,7 @@ const SETTINGS = [
     key: 'ItemContainerForceMarkDirtyInterval',
     type: 'float',
     defaultValue: 1.0,
-    description: 'Time interval in seconds to force mark container data dirty to trigger UI updates.',
+    description: 'How often, in seconds, the server forces a re-sync while a container UI is open.',
     tag: 'Container sync'
   },
   // ── 94 ──
