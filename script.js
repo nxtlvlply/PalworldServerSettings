@@ -1040,6 +1040,7 @@ const PRESETS = {
 
 let currentValues = {};
 let currentPreset = 'default';
+let importedExtraSettings = [];
 
 // ═══════════════════════════════════════════════════
 // Initialization
@@ -1057,6 +1058,7 @@ function resetToDefaults() {
   SETTINGS.forEach(s => {
     currentValues[s.key] = s.defaultValue;
   });
+  importedExtraSettings = [];
 }
 
 // ═══════════════════════════════════════════════════
@@ -1277,6 +1279,192 @@ function updateModifiedState(container, setting) {
 }
 
 // ═══════════════════════════════════════════════════
+// Import existing PalWorldSettings.ini
+// ═══════════════════════════════════════════════════
+
+function getOptionSettingsBody(text) {
+  const optionIndex = text.indexOf('OptionSettings=');
+  if (optionIndex === -1) {
+    throw new Error('No OptionSettings=(...) line found.');
+  }
+
+  const openIndex = text.indexOf('(', optionIndex);
+  if (openIndex === -1) {
+    throw new Error('OptionSettings is missing the opening parenthesis.');
+  }
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = openIndex; i < text.length; i++) {
+    const char = text[i];
+
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+    } else if (char === '(') {
+      depth++;
+    } else if (char === ')') {
+      depth--;
+      if (depth === 0) {
+        return text.slice(openIndex + 1, i);
+      }
+    }
+  }
+
+  throw new Error('OptionSettings is missing the closing parenthesis.');
+}
+
+function splitSettingsParts(body) {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+
+    if (inString) {
+      current += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === '\\') {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+      current += char;
+    } else if (char === '(') {
+      depth++;
+      current += char;
+    } else if (char === ')') {
+      depth--;
+      current += char;
+    } else if (char === ',' && depth === 0) {
+      if (current.trim()) parts.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function parseSettingPart(part) {
+  const equalsIndex = part.indexOf('=');
+  if (equalsIndex === -1) return null;
+
+  return {
+    key: part.slice(0, equalsIndex).trim(),
+    rawValue: part.slice(equalsIndex + 1).trim(),
+    rawPart: part.trim()
+  };
+}
+
+function unquoteString(rawValue) {
+  if (rawValue.length >= 2 && rawValue.startsWith('"') && rawValue.endsWith('"')) {
+    return rawValue.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+  }
+  return rawValue;
+}
+
+function coerceImportedValue(setting, rawValue) {
+  switch (setting.type) {
+    case 'bool':
+      return rawValue.toLowerCase() === 'true';
+
+    case 'float': {
+      const value = parseFloat(rawValue);
+      return Number.isNaN(value) ? setting.defaultValue : value;
+    }
+
+    case 'int': {
+      const value = parseInt(rawValue, 10);
+      return Number.isNaN(value) ? setting.defaultValue : value;
+    }
+
+    case 'string':
+      return unquoteString(rawValue);
+
+    case 'special':
+      if (setting.subtype === 'tuple' && rawValue.startsWith('(') && rawValue.endsWith(')')) {
+        return rawValue.slice(1, -1);
+      }
+      return rawValue;
+
+    case 'enum':
+      return rawValue;
+
+    default:
+      return rawValue;
+  }
+}
+
+function setImportStatus(message, type) {
+  const status = document.getElementById('import-status');
+  if (!status) return;
+
+  status.textContent = message;
+  status.classList.toggle('is-success', type === 'success');
+  status.classList.toggle('is-error', type === 'error');
+}
+
+function importSettingsText(text) {
+  const body = getOptionSettingsBody(text);
+  const parsedParts = splitSettingsParts(body).map(parseSettingPart).filter(Boolean);
+  const settingsByKey = new Map(SETTINGS.map(setting => [setting.key, setting]));
+  let importedCount = 0;
+  const extras = [];
+
+  resetToDefaults();
+
+  parsedParts.forEach(part => {
+    const setting = settingsByKey.get(part.key);
+    if (setting) {
+      currentValues[setting.key] = coerceImportedValue(setting, part.rawValue);
+      importedCount++;
+    } else {
+      extras.push(part);
+    }
+  });
+
+  importedExtraSettings = extras;
+  currentPreset = 'custom';
+
+  const customButton = document.querySelector('.preset-btn[data-preset="custom"]');
+  if (customButton) {
+    customButton.style.display = '';
+  }
+
+  renderSettings();
+  generateOutput();
+  updatePresetButtons();
+
+  const extraText = extras.length ? ` Preserved ${extras.length} unknown setting${extras.length === 1 ? '' : 's'} at the end.` : '';
+  setImportStatus(`Imported ${importedCount} setting${importedCount === 1 ? '' : 's'}.${extraText}`, 'success');
+  showToast('Imported settings');
+}
+
+// ═══════════════════════════════════════════════════
 // Generate output
 // ═══════════════════════════════════════════════════
 
@@ -1315,7 +1503,8 @@ function generateOutput() {
     }
   });
 
-  const optionSettings = `OptionSettings=(${parts.join(',')})`;
+  const extraParts = importedExtraSettings.map(part => part.rawPart);
+  const optionSettings = `OptionSettings=(${parts.concat(extraParts).join(',')})`;
   const fullOutput = `[/Script/Pal.PalGameWorldSettings]\n${optionSettings}`;
 
   // Update preview with syntax highlighting
@@ -1527,6 +1716,60 @@ function bindEvents() {
         searchInput.value = '';
         filterSettings('');
       }
+    });
+  }
+
+  // Import pasted settings
+  const importBtn = document.getElementById('btn-import');
+  const importText = document.getElementById('import-text');
+  if (importBtn && importText) {
+    importBtn.addEventListener('click', () => {
+      const text = importText.value.trim();
+      if (!text) {
+        setImportStatus('Paste your PalWorldSettings.ini text first, or upload a file.', 'error');
+        return;
+      }
+
+      try {
+        importSettingsText(text);
+      } catch (error) {
+        setImportStatus(error.message || 'Could not import settings.', 'error');
+      }
+    });
+  }
+
+  // Upload settings file
+  const fileInput = document.getElementById('settings-file');
+  if (fileInput && importText) {
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        importText.value = text;
+        try {
+          importSettingsText(text);
+          setImportStatus(`Imported ${file.name}.`, 'success');
+        } catch (error) {
+          setImportStatus(error.message || `Could not import ${file.name}.`, 'error');
+        }
+      };
+      reader.onerror = () => {
+        setImportStatus(`Could not read ${file.name}.`, 'error');
+      };
+      reader.readAsText(file);
+      fileInput.value = '';
+    });
+  }
+
+  // Clear import text/status
+  const clearImportBtn = document.getElementById('btn-clear-import');
+  if (clearImportBtn && importText) {
+    clearImportBtn.addEventListener('click', () => {
+      importText.value = '';
+      setImportStatus('', '');
     });
   }
 }

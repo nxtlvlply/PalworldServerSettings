@@ -50,6 +50,31 @@
     </div>
   </div>
 
+  <!-- Import Existing Settings -->
+  <section class="import-panel" aria-label="Import existing PalWorldSettings.ini">
+    <div class="import-header">
+      <div>
+        <span class="import-title">Import existing settings</span>
+        <span class="import-subtitle">Paste your current <code>PalWorldSettings.ini</code> or upload the file to keep editing from your own values.</span>
+      </div>
+      <div class="import-actions">
+        <label class="btn btn-file" for="settings-file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Upload .ini
+        </label>
+        <input id="settings-file" class="file-input" type="file" accept=".ini,.txt,text/plain">
+        <button id="btn-import" class="btn btn-accent" type="button">Import</button>
+        <button id="btn-clear-import" class="btn" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea id="import-text" class="import-textarea" spellcheck="false" placeholder="Paste your [/Script/Pal.PalGameWorldSettings] and OptionSettings=(...) text here..."></textarea>
+    <div id="import-status" class="import-status" aria-live="polite"></div>
+  </section>
+
   <!-- Main Container -->
   <main class="main-container">
     <!-- Left panel (Editor) -->
